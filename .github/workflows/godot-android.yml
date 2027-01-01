@@ -1,0 +1,31 @@
+name: Build Godot 4 Android APK
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  export-android:
+    runs-on: ubuntu-latest
+    container:
+      image: barichello/godot-ci:4.7.1
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Generate debug keystore and export APK
+        run: |
+          mkdir -p ~/.local/share/godot/keystores build
+          keytool -genkeypair -v -storetype PKCS12 \
+            -keystore ~/.local/share/godot/keystores/debug.keystore \
+            -storepass android -keypass android -alias androiddebugkey \
+            -keyalg RSA -keysize 2048 -validity 10000 \
+            -dname "CN=Android Debug,O=Android,C=US"
+          godot --headless --editor --quit || true
+          godot --headless --export-debug "Android" build/open-roads-godot.apk
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: open-roads-godot-apk
+          path: build/open-roads-godot.apk
